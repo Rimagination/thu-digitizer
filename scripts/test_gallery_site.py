@@ -39,6 +39,68 @@ class GallerySiteTests(unittest.TestCase):
                     with Image.open(GALLERY / sample["assets"]["recreated"]) as recreated:
                         self.assertEqual(recreated.size, original.size)
 
+    def test_nature_27341_upset_case_uses_validated_original_pixel_geometry(self):
+        sample = next(item for item in self.basics["samples"] if item["id"] == "nature-27341-fig1")
+        with (GALLERY / sample["assets"]["data"]).open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        totals = [row for row in rows if row["kind"] == "set_total"]
+        intersections = [row for row in rows if row["kind"] == "intersection"]
+
+        self.assertEqual(len(totals), 19)
+        self.assertEqual(len(intersections), 30)
+        self.assertEqual([int(row["count"]) for row in intersections], [
+            998, 802, 684, 675, 500, 441, 287, 278, 229, 124, 117, 110, 110, 108, 83,
+            71, 62, 41, 40, 40, 39, 38, 37, 28, 23, 21, 16, 9, 7, 4,
+        ])
+        self.assertEqual([row["members"] for row in intersections], [
+            "Pa35T2", "Pa37T1;Pa37T2", "Pa36T1;Pa36T2", "Pa35T1",
+            "Pa29T1;Pa29T2;Pa29T4", "Pa33T1;Pa33T2", "Pa30T1;Pa30T2", "Pa37T2",
+            "Pa35T1;Pa35T2", "Pa33T2", "Pa31T2", "Pa31T1;Pa31T2", "Pa34T1;Pa34T2",
+            "Pa26T1;Pa26T2", "Pa37T1", "Pa34T1", "Pa26T1", "Pa29T2", "Pa31T1",
+            "Pa34T2", "Pa29T1;Pa29T2", "Pa33T1", "Pa26T2", "Pa29T4", "Pa30T2",
+            "Pa30T1", "Pa29T1", "Pa29T2;Pa29T4", "Pa36T2", "Pa36T1",
+        ])
+        self.assertEqual(sum(int(row["member_count"]) for row in intersections), 42)
+
+        expected_totals = {
+            "Pa26T1": 170, "Pa26T2": 145, "Pa29T1": 555, "Pa29T2": 589, "Pa29T4": 537,
+            "Pa30T1": 308, "Pa30T2": 310, "Pa31T1": 150, "Pa31T2": 227, "Pa33T1": 479,
+            "Pa33T2": 565, "Pa34T1": 181, "Pa34T2": 150, "Pa35T1": 904, "Pa35T2": 1227,
+            "Pa36T1": 688, "Pa36T2": 691, "Pa37T1": 885, "Pa37T2": 1080,
+        }
+        self.assertEqual({row["set"]: int(row["value"]) for row in totals}, expected_totals)
+        for name, expected in expected_totals.items():
+            derived = sum(int(row["count"]) for row in intersections if name in row["members"].split(";"))
+            self.assertEqual(derived, expected, name)
+        self.assertTrue(all(abs(float(row["pixel_error"])) <= 3 for row in totals))
+        self.assertAlmostEqual(float(intersections[0]["pixel_x"]), 560.5)
+        self.assertAlmostEqual(float(intersections[-1]["pixel_x"]), 1761.5)
+        self.assertAlmostEqual(float(totals[0]["pixel_y"]), 1119.0)
+        self.assertAlmostEqual(float(totals[-1]["pixel_y"]), 1499.0)
+
+        report = json.loads((GALLERY / sample["assets"]["report"]).read_text(encoding="utf-8"))
+        self.assertEqual(report["visible_extraction"]["algorithm_version"], "lattice-composite-original-pixel-v1")
+        self.assertEqual(report["coverage"]["membership_grid_cells"], 570)
+        self.assertEqual(report["coverage"]["active_membership_nodes"], 42)
+        self.assertLess(report["validation"]["set_total_left_bar_max_abs_error"], 3)
+        self.assertEqual(sample["styleSpec"]["canvas"], {"width": 1999, "height": 1579})
+        self.assertEqual(sample["styleSpec"]["layout"]["left"], 519)
+        self.assertEqual(sample["styleSpec"]["layout"]["right"], 1803)
+        candidate = json.loads(
+            (GALLERY / "assets" / "cases" / "nature-27341-fig1" / "lattice-candidate-report.json").read_text(encoding="utf-8")
+        )
+        self.assertTrue(candidate["numeric_output_authorized"])
+        self.assertEqual(candidate["coordinate_provenance"]["measurement_space"], "original_raster_pixels")
+        preflight = json.loads(
+            (GALLERY / "assets" / "cases" / "nature-27341-fig1" / "preflight-report.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(preflight["route_selection"]["primary"]["route_id"], "raster_lattice_composite_candidate")
+        spec = json.loads(
+            (GALLERY / "assets" / "cases" / "nature-27341-fig1" / "figure-spec.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(spec["source"]["measurement_space"], "original_raster_pixels")
+        self.assertFalse(spec["source"]["resampling_applied"])
+
     def test_homepage_leads_with_image_extraction_only_chart_cases(self):
         samples = self.basics["samples"]
         self.assertEqual(

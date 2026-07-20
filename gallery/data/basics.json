@@ -1997,6 +1997,10 @@
         {
           "label": "visible sets",
           "value": "19"
+        },
+        {
+          "label": "active membership nodes",
+          "value": "42"
         }
       ],
       "articleUrl": "https://www.nature.com/articles/s41467-021-27341-1",
@@ -2022,26 +2026,43 @@
         },
         "fontFamily": "Arial, Helvetica, sans-serif",
         "layout": {
-          "left": 467,
-          "right": 1607,
-          "barsTop": 129,
-          "barsBottom": 964,
-          "matrixTop": 992,
-          "matrixBottom": 1510,
-          "leftBarsRight": 360,
-          "leftBarsWidth": 330
+          "left": 519,
+          "right": 1803,
+          "barsTop": 148,
+          "barsBottom": 1086,
+          "matrixTop": 1119,
+          "matrixBottom": 1499,
+          "leftBarsRight": 400,
+          "leftBarsWidth": 368,
+          "typeStripX": 1811,
+          "typeStripWidth": 42,
+          "typeTextX": 1877
         },
         "setBarColor": "#59b5e7",
+        "typeColors": {
+          "LCNEC": "#1b9e77",
+          "LUAD": "#d95f02",
+          "LUSC": "#7570b3",
+          "NSCLC-NOS": "#e7298a",
+          "SCLC": "#66a61e"
+        },
         "yTickStep": 300,
-        "barWidth": 28,
-        "activeRadius": 10,
-        "inactiveRadius": 10,
-        "setBarHeight": 22,
+        "leftTicks": [
+          1250,
+          1000,
+          750,
+          500,
+          250,
+          0
+        ],
+        "barWidth": 25,
+        "activeRadius": 8.5,
+        "inactiveRadius": 8.2,
+        "setBarHeight": 11,
         "setFontSize": 20,
-        "totalFontSize": 18,
-        "countFontSize": 22,
+        "countFontSize": 21,
         "yLabel": "number of mutations shared",
-        "yLabelX": 366,
+        "yLabelX": 411,
         "yLabelSize": 27
       },
       "validationDataUrl": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-021-27341-1/MediaObjects/41467_2021_27341_MOESM10_ESM.xlsx"

@@ -63,96 +63,13 @@ def standard_axis(title: str, xlabel: str, ylabel: str):
 
 
 def build_line(synthetic_dir: Path) -> dict:
-    case_dir = OUTPUT / "line"
-    case_dir.mkdir(parents=True, exist_ok=True)
-    original = synthetic_dir / "fixtures" / "line_clean.png"
-    report = json.loads((synthetic_dir / "benchmark_report.json").read_text(encoding="utf-8"))
-    meta = next(item for item in report["fixtures"] if item["name"] == "line_clean")
-    bounds = meta["bounds"]
-    data_path = case_dir / "data.csv"
-    report_path = case_dir / "report.json"
-    overlay_path = case_dir / "overlay.png"
-    command = [
-        sys.executable,
-        str(SCRIPTS / "digitize_line_chart.py"),
-        "--input",
-        str(original),
-        "--output-csv",
-        str(data_path),
-        "--report",
-        str(report_path),
-        "--overlay",
-        str(overlay_path),
-        "--x-px-min",
-        str(bounds["left"]),
-        "--x-value-min",
-        str(meta["xlim"][0]),
-        "--x-px-max",
-        str(bounds["right"]),
-        "--x-value-max",
-        str(meta["xlim"][1]),
-        "--y-px-min",
-        str(bounds["top"]),
-        "--y-value-min",
-        str(meta["ylim"][1]),
-        "--y-px-max",
-        str(bounds["bottom"]),
-        "--y-value-max",
-        str(meta["ylim"][0]),
-        "--plot-bounds",
-        f"{round(bounds['left'])},{round(bounds['top'])},{round(bounds['right'])},{round(bounds['bottom'])}",
-        "--sample-values",
-        ",".join(str(value) for value in range(11)),
-        "--series",
-        "red=#d62728",
-        "--series",
-        "gray=#7f7f7f",
-        "--series",
-        "blue=#1f77b4",
-        "--error-color",
-        "#d0d0d0",
-        "--error-tolerance",
-        "18",
-    ]
-    subprocess.run(command, cwd=ROOT, check=True)
-    copy(original, case_dir / "original.png")
+    sys.path.insert(0, str(SCRIPTS))
+    from build_line_gallery_case import build_case
 
-    with data_path.open(newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
-    extraction = json.loads(report_path.read_text(encoding="utf-8"))
-    figure, axis = standard_axis("Recreated from extracted values", "Sample", "Value")
-    x = [float(row["x"]) for row in rows]
-    for name, marker, linestyle in [("gray", "o", "-"), ("red", "s", "-"), ("blue", "^", "--")]:
-        values = [float(row[name]) if row[name] else np.nan for row in rows]
-        axis.plot(x, values, color=COLORS[name], marker=marker, linestyle=linestyle, linewidth=1.5, label=name)
-    errors = extraction.get("error_bars", [])
-    if errors and all(item.get("status") == "extracted" for item in errors):
-        gray = np.asarray([float(row["gray"]) for row in rows])
-        lower = np.asarray([item["lower"] for item in errors])
-        upper = np.asarray([item["upper"] for item in errors])
-        axis.errorbar(x, gray, yerr=np.vstack([gray - lower, upper - gray]), fmt="none", ecolor="#c8c8c8", capsize=3)
-    axis.set_xlim(-0.3, 10.3)
-    axis.set_ylim(0, 70)
-    axis.legend(frameon=False, ncols=3, fontsize=8)
-    save_clean_figure(figure, case_dir / "recreated.png")
-
-    truth = {
-        "red": [26, 10, 9, 6, 8, 10, 14, 8, 6, 18, 10],
-        "gray": [27, 13, 12, 14, 19, 20, 28, 35, 32, 28, 21],
-        "blue": [40, 33, 25, 32, 35, 30, 43, 44, 37, 37, 40],
-    }
-    errors_numeric = [abs(float(row[name]) - truth[name][index]) for index, row in enumerate(rows) for name in truth]
-    mae = float(np.mean(errors_numeric))
-    return {
-        "id": "line",
-        "title": "折线图",
-        "subtitle": "多系列、标记与可见误差线",
-        "status": "validated_local_stable",
-        "statusLabel": "稳定 · 合成基准",
-        "description": "按已确认的线性坐标与系列颜色，恢复 3 条曲线的 33 个采样值；浅灰误差线只按可见端点解释。",
-        "metrics": [{"label": "点覆盖", "value": "33 / 33"}, {"label": "MAE", "value": f"{mae:.3f}"}],
-        "assets": assets("line"),
-    }
+    canonical_source = OUTPUT / "line" / "original.png"
+    if not canonical_source.is_file():
+        canonical_source = synthetic_dir / "fixtures" / "line_clean.png"
+    return build_case(canonical_source, write_manifest=False)
 
 
 def build_scatter(synthetic_dir: Path) -> dict:

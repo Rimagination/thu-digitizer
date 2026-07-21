@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generated": "2026-07-20",
+  "generated": "2026-07-21",
   "title": "thu-digitizer Basic Extraction Gallery",
   "columnLabels": [
     "原图",
@@ -10,18 +10,22 @@
   "samples": [
     {
       "id": "line",
-      "title": "折线图",
-      "subtitle": "多系列、标记与可见误差线",
+      "title": "折线散点图",
+      "subtitle": "三个语义系列、标记与可见误差线",
       "status": "validated_local_stable",
       "statusLabel": "稳定 · 合成基准",
-      "description": "按已确认的线性坐标与系列颜色，恢复 3 条曲线的 33 个采样值；浅灰误差线只按可见端点解释。",
+      "description": "从附件原始像素中恢复 biodiversity、economic language 与 context 的 33 个采样点，并单独记录 11 组浅灰误差线可见端点。",
       "metrics": [
         {
           "label": "点覆盖",
           "value": "33 / 33"
         },
         {
-          "label": "MAE",
+          "label": "误差线",
+          "value": "11 / 11"
+        },
+        {
+          "label": "验证 MAE",
           "value": "0.221"
         }
       ],
@@ -31,6 +35,18 @@
         "recreated": "assets/basics/line/recreated.png",
         "data": "assets/basics/line/data.csv",
         "report": "assets/basics/line/report.json"
+      },
+      "styleSpec": {
+        "renderer": "paper-native-geometry",
+        "fidelity": "evidence_backed_style_reconstruction",
+        "label": "原图像素提取 · 交互命中",
+        "note": "复现底图来自提取值；悬停点读取 data.csv 中的坐标、像素证据与可见误差端点。",
+        "canvas": {
+          "width": 600,
+          "height": 400
+        },
+        "fontFamily": "DejaVu Sans, Arial, sans-serif",
+        "rasterEvidenceInteractive": true
       }
     },
     {

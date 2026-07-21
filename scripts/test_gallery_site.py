@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import json
 import math
 import unittest
@@ -38,6 +39,38 @@ class GallerySiteTests(unittest.TestCase):
                 with Image.open(GALLERY / sample["assets"]["original"]) as original:
                     with Image.open(GALLERY / sample["assets"]["recreated"]) as recreated:
                         self.assertEqual(recreated.size, original.size)
+
+    def test_first_line_case_uses_the_attached_image_and_semantic_extraction(self):
+        sample = self.basics["samples"][0]
+        self.assertEqual(sample["id"], "line")
+        root = GALLERY / "assets" / "basics" / "line"
+        original = root / "original.png"
+        self.assertEqual(
+            hashlib.sha256(original.read_bytes()).hexdigest(),
+            "04efe900130ee60e291fdff77374c2283a16b0a0f0ae7a6568e6e3d134991d84",
+        )
+
+        with (root / "data.csv").open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        points = [row for row in rows if row["kind"] == "point"]
+        self.assertEqual(len(points), 33)
+        self.assertEqual(
+            Counter(row["series"] for row in points),
+            Counter({"biodiversity": 11, "context": 11, "economic_language": 11}),
+        )
+        self.assertTrue(all(row["pixel_x"] and row["pixel_y"] for row in points))
+        self.assertTrue(all(row["value_status"] == "calibrated_original_pixel_sample" for row in points))
+        context = [row for row in points if row["series"] == "context"]
+        self.assertEqual(sum(row["error_status"] == "visible_endpoints_extracted" for row in context), 11)
+
+        report = json.loads((root / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["source"]["sha256"], hashlib.sha256(original.read_bytes()).hexdigest())
+        self.assertEqual(report["visible_extraction"]["implementation"], "scripts/digitize_line_chart.py")
+        self.assertEqual(report["coverage"], {"points_found": 33, "points_expected": 33, "error_bars_found": 11, "error_bars_expected": 11})
+        self.assertEqual(report["validation"]["role"], "independent_synthetic_truth_validation_only")
+        self.assertLess(report["validation"]["point_mae"], 0.35)
+        self.assertTrue(sample["styleSpec"]["rasterEvidenceInteractive"])
+        self.assertEqual(sample["styleSpec"]["canvas"], {"width": 600, "height": 400})
 
     def test_nature_27341_upset_case_uses_validated_original_pixel_geometry(self):
         sample = next(item for item in self.basics["samples"] if item["id"] == "nature-27341-fig1")
@@ -256,6 +289,7 @@ class GallerySiteTests(unittest.TestCase):
         self.assertEqual(
             {sample["id"] for sample in style_samples},
             {
+                "line",
                 "dose-response",
                 "bar",
                 "heatmap",

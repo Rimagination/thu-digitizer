@@ -35,7 +35,7 @@ except ImportError:  # pragma: no cover - package-style import
     )
 
 
-ALGORITHM_VERSION = "lattice-composite-original-pixel-v1"
+ALGORITHM_VERSION = "lattice-composite-original-pixel-v2"
 
 
 def _runs(indices: Iterable[int]) -> list[tuple[int, int]]:
@@ -74,6 +74,23 @@ def _rgb(value: Sequence[int] | str | None, *, path: str) -> tuple[int, int, int
 def _mask(rgb: np.ndarray, target: tuple[int, int, int], tolerance: float) -> np.ndarray:
     difference = rgb.astype(np.int32) - np.asarray(target, dtype=np.int32)
     return np.square(difference).sum(axis=2) <= float(tolerance) ** 2
+
+
+def _colours(layer: dict[str, Any], *, path: str) -> list[tuple[int, int, int]]:
+    raw = layer.get("colors")
+    if raw in (None, []):
+        raw = [layer.get("color")]
+    if not isinstance(raw, list) or not raw:
+        raise ValueError(f"{path}.color or {path}.colors must be verified before extraction")
+    return [_rgb(value, path=f"{path}.colors[{index}]") for index, value in enumerate(raw)]
+
+
+def _layer_mask(rgb: np.ndarray, layer: dict[str, Any], *, path: str) -> np.ndarray:
+    tolerance = float(layer.get("tolerance", 12))
+    combined = np.zeros(rgb.shape[:2], dtype=bool)
+    for colour in _colours(layer, path=path):
+        combined |= _mask(rgb, colour, tolerance)
+    return combined
 
 
 def _bounds(layer: dict[str, Any], width: int, height: int, *, path: str) -> tuple[int, int, int, int]:
@@ -128,7 +145,13 @@ def _detect_column_bars(
     *,
     roi: tuple[int, int, int, int],
     width_range: tuple[int, int],
+    max_vertical_gap_px: int = 0,
+    min_vertical_row_fraction: float = 0.6,
 ) -> tuple[list[dict[str, Any]], int]:
+    if max_vertical_gap_px < 0:
+        raise ValueError("max_vertical_gap_px must be non-negative")
+    if not 0 < min_vertical_row_fraction <= 1:
+        raise ValueError("min_vertical_row_fraction must stay in (0, 1]")
     left, top, right, bottom = roi
     candidates: list[tuple[int, int, list[tuple[int, int]]]] = []
     for y in range(top, bottom):
@@ -145,17 +168,27 @@ def _detect_column_bars(
     bars = []
     for start, stop in runs:
         center_x = (start + stop - 1) / 2
-        x = int(round(center_x))
-        y = baseline_row
-        while y >= top and mask[y, x]:
-            y -= 1
+        width = stop - start
+        required_pixels = max(1, int(np.ceil(width * min_vertical_row_fraction)))
+        row_support = mask[top:baseline_row + 1, start:stop].sum(axis=1) >= required_pixels
+        top_index = len(row_support) - 1
+        gap = 0
+        for index in range(len(row_support) - 1, -1, -1):
+            if row_support[index]:
+                top_index = index
+                gap = 0
+            else:
+                gap += 1
+                if gap > max_vertical_gap_px:
+                    break
         bars.append({
             "pixel_x": center_x,
             "left_px": start,
             "right_px": stop,
-            "top_px": y + 1,
+            "top_px": top + top_index,
             "bottom_px": baseline_row + 1,
-            "width_px": stop - start,
+            "width_px": width,
+            "max_vertical_gap_px": max_vertical_gap_px,
         })
     return bars, baseline_row
 
@@ -201,13 +234,17 @@ def init_config(input_path: Path) -> dict[str, Any]:
         "source": identity.as_dict(),
         "layers": {
             "column_bars": {
+                "role": "column_bar",
                 "roi_fraction": [0.20, 0.02, 0.95, 0.72],
                 "color": None,
                 "color_verification": "missing",
                 "tolerance": 12,
                 "width_range": [3, max(6, round(identity.width * 0.03))],
+                "max_vertical_gap_px": 0,
+                "min_vertical_row_fraction": 1.0,
             },
             "row_bars": {
+                "role": "row_bar",
                 "roi_fraction": [0.0, 0.60, 0.30, 0.98],
                 "color": None,
                 "color_verification": "missing",
@@ -276,12 +313,9 @@ def extract_lattice_composite(input_path: Path, config: dict[str, Any]) -> dict[
         if layer.get("color_verification") != "verified":
             raise ValueError(f"layers.{name}.color_verification must equal 'verified'")
 
-    column_colour = _rgb(column_config.get("color"), path="layers.column_bars.color")
-    row_colour = _rgb(row_config.get("color"), path="layers.row_bars.color")
-    node_colour = _rgb(membership_config.get("color"), path="layers.membership.color")
-    column_mask = _mask(rgb, column_colour, float(column_config.get("tolerance", 12)))
-    row_mask = _mask(rgb, row_colour, float(row_config.get("tolerance", 12)))
-    node_mask = _mask(rgb, node_colour, float(membership_config.get("tolerance", 12)))
+    column_mask = _layer_mask(rgb, column_config, path="layers.column_bars")
+    row_mask = _layer_mask(rgb, row_config, path="layers.row_bars")
+    node_mask = _layer_mask(rgb, membership_config, path="layers.membership")
 
     column_roi = _bounds(column_config, width, height, path="layers.column_bars")
     row_roi = _bounds(row_config, width, height, path="layers.row_bars")
@@ -289,6 +323,8 @@ def extract_lattice_composite(input_path: Path, config: dict[str, Any]) -> dict[
         column_mask,
         roi=column_roi,
         width_range=_range(column_config.get("width_range"), path="layers.column_bars.width_range", default=(3, 60)),
+        max_vertical_gap_px=int(column_config.get("max_vertical_gap_px", 0)),
+        min_vertical_row_fraction=float(column_config.get("min_vertical_row_fraction", 0.6)),
     )
     row_bars = _detect_row_bars(
         row_mask,
@@ -301,6 +337,16 @@ def extract_lattice_composite(input_path: Path, config: dict[str, Any]) -> dict[
         raise ValueError(
             f"repeated geometry not found: {len(column_bars)} column bars and {len(row_bars)} row bars"
         )
+    column_guide_role = str(column_config.get("role", "column_bar"))
+    if column_guide_role not in {"column_bar", "membership_guides"}:
+        raise ValueError("layers.column_bars.role must be column_bar or membership_guides")
+    for column_bar in column_bars:
+        column_bar["guide_role"] = column_guide_role
+    row_guide_role = str(row_config.get("role", "row_bar"))
+    if row_guide_role not in {"row_bar", "membership_guides"}:
+        raise ValueError("layers.row_bars.role must be row_bar or membership_guides")
+    for row_bar in row_bars:
+        row_bar["guide_role"] = row_guide_role
 
     semantics = config.get("semantics", {})
     if not isinstance(semantics, dict):
@@ -390,7 +436,7 @@ def extract_lattice_composite(input_path: Path, config: dict[str, Any]) -> dict[
     )
 
     top_validation: dict[str, Any] = {"status": "not_applicable"}
-    if column_values:
+    if column_values and column_guide_role == "column_bar":
         values = np.asarray([float(value) for value in column_values], dtype=float)
         tops = np.asarray([float(bar["top_px"]) for bar in column_bars], dtype=float)
         fit = np.polyfit(tops, values, 1)
@@ -401,10 +447,17 @@ def extract_lattice_composite(input_path: Path, config: dict[str, Any]) -> dict[
             "rmse": float(np.sqrt(np.mean(np.square(errors)))),
             "max_abs_error": float(np.max(np.abs(errors))),
         }
+    elif column_values:
+        top_validation = {
+            "status": "not_applicable_membership_derived_column_guides",
+            "reason": "column centres come from repeated membership glyphs, not value-bar edges",
+        }
 
     row_validation: dict[str, Any] = {"status": "not_applicable", "rows": []}
     anchors = validation_config.get("row_value_axis", [])
     if anchors:
+        if row_guide_role != "row_bar":
+            raise ValueError("row_value_axis validation requires row_bar guides")
         if not row_totals:
             raise ValueError("row_value_axis validation requires verified column_values")
         if not isinstance(anchors, list):
@@ -443,6 +496,8 @@ def extract_lattice_composite(input_path: Path, config: dict[str, Any]) -> dict[
     if not spacing_ok:
         reasons.append("row or column spacing exceeds the configured regularity gate")
     top_limit = validation_config.get("top_value_max_abs_error")
+    if top_limit is not None and column_guide_role != "column_bar":
+        reasons.append("top_value_max_abs_error requires column_bar guides")
     if top_limit is not None and top_validation.get("max_abs_error", 0) > float(top_limit):
         reasons.append("top-bar geometry disagrees with verified visible column values")
     row_limit = validation_config.get("row_total_max_abs_error")
@@ -482,7 +537,9 @@ def extract_lattice_composite(input_path: Path, config: dict[str, Any]) -> dict[
         "configuration": config,
         "geometry": {
             "column_bar_roi": list(column_roi),
+            "column_guide_role": column_guide_role,
             "row_bar_roi": list(row_roi),
+            "row_guide_role": row_guide_role,
             "common_column_baseline_row": baseline_row,
             "column_count": len(column_bars),
             "row_count": len(row_bars),
@@ -507,7 +564,8 @@ def extract_lattice_composite(input_path: Path, config: dict[str, Any]) -> dict[
             "Verify semantic labels and printed values independently of detected geometry.",
         ],
         "limitations": [
-            "This candidate supports repeated aligned column bars, row bars, and compact filled membership nodes.",
+            "This candidate supports repeated aligned column bars or membership-derived column guides, row bars or membership-derived row guides, and compact filled membership nodes.",
+            "A layer may combine multiple verified fill colours; colour lists do not supply semantic row identities.",
             "It does not recover hidden records, occluded nodes, connector semantics, or unverified text.",
             "Semantic labels and printed values are external verified inputs and never tune the geometry detector.",
         ],
@@ -517,9 +575,11 @@ def extract_lattice_composite(input_path: Path, config: dict[str, Any]) -> dict[
 def _flat_rows(report: dict[str, Any]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for item in report["column_bars"]:
-        rows.append({"kind": "column_bar", **item, "members": ";".join(item["members"])})
+        kind = "column_bar" if item.get("guide_role") == "column_bar" else "column_guide"
+        rows.append({"kind": kind, **item, "members": ";".join(item["members"])})
     for item in report["row_bars"]:
-        rows.append({"kind": "row_bar", **item})
+        kind = "row_bar" if item.get("guide_role") == "row_bar" else "row_guide"
+        rows.append({"kind": kind, **item})
     for item in report["cells"]:
         rows.append({"kind": "membership_cell", **item})
     return rows
@@ -543,17 +603,31 @@ def write_outputs(input_path: Path, report: dict[str, Any], output_dir: Path) ->
         overlay = source.convert("RGB")
     draw = ImageDraw.Draw(overlay)
     for bar in report["column_bars"]:
-        draw.rectangle(
-            (bar["left_px"] - 2, bar["top_px"] - 2, bar["right_px"] + 1, bar["bottom_px"] + 1),
-            outline="#ff7f00",
-            width=2,
-        )
+        if bar.get("guide_role") == "membership_guides":
+            draw.line(
+                (bar["pixel_x"], bar["top_px"] - 5, bar["pixel_x"], bar["bottom_px"] + 5),
+                fill="#ff7f00",
+                width=2,
+            )
+        else:
+            draw.rectangle(
+                (bar["left_px"] - 2, bar["top_px"] - 2, bar["right_px"] + 1, bar["bottom_px"] + 1),
+                outline="#ff7f00",
+                width=2,
+            )
     for row in report["row_bars"]:
-        draw.line(
-            (row["left_px"] + 1, row["top_px"] - 2, row["left_px"] + 1, row["bottom_px"] + 2),
-            fill="#d200b4",
-            width=3,
-        )
+        if row.get("guide_role") == "membership_guides":
+            draw.line(
+                (row["left_px"] - 5, row["pixel_y"], row["right_px"] + 5, row["pixel_y"]),
+                fill="#d200b4",
+                width=2,
+            )
+        else:
+            draw.line(
+                (row["left_px"] + 1, row["top_px"] - 2, row["left_px"] + 1, row["bottom_px"] + 2),
+                fill="#d200b4",
+                width=3,
+            )
     for cell in report["cells"]:
         if cell["status"] == "inactive":
             continue

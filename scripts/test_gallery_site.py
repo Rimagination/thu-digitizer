@@ -79,7 +79,7 @@ class GallerySiteTests(unittest.TestCase):
         self.assertAlmostEqual(float(totals[-1]["pixel_y"]), 1499.0)
 
         report = json.loads((GALLERY / sample["assets"]["report"]).read_text(encoding="utf-8"))
-        self.assertEqual(report["visible_extraction"]["algorithm_version"], "lattice-composite-original-pixel-v1")
+        self.assertEqual(report["visible_extraction"]["algorithm_version"], "lattice-composite-original-pixel-v2")
         self.assertEqual(report["coverage"]["membership_grid_cells"], 570)
         self.assertEqual(report["coverage"]["active_membership_nodes"], 42)
         self.assertLess(report["validation"]["set_total_left_bar_max_abs_error"], 3)
@@ -100,6 +100,44 @@ class GallerySiteTests(unittest.TestCase):
         )
         self.assertEqual(spec["source"]["measurement_space"], "original_raster_pixels")
         self.assertFalse(spec["source"]["resampling_applied"])
+
+    def test_every_other_upset_case_is_original_pixel_extracted_and_source_validated(self):
+        expected = {
+            "nature-19006-fig2b": {"columns": 15, "rows": 4, "active": 32, "primary": 51},
+            "nature-28348-fig7": {"columns": 12, "rows": 5, "active": 40, "primary": 57},
+        }
+        for case_id, counts in expected.items():
+            with self.subTest(case=case_id):
+                sample = next(item for item in self.basics["samples"] if item["id"] == case_id)
+                root = GALLERY / "assets" / "cases" / case_id
+                with (GALLERY / sample["assets"]["data"]).open(newline="", encoding="utf-8") as handle:
+                    rows = list(csv.DictReader(handle))
+                self.assertEqual(len(rows), counts["primary"])
+                self.assertEqual(sum(row["kind"] == "intersection" for row in rows), counts["columns"])
+                self.assertEqual(sum(row["kind"] == "set_total" for row in rows), counts["rows"])
+                self.assertEqual(sum(row["kind"] == "membership_cell" for row in rows), counts["active"])
+                self.assertTrue(all(row["pixel_x"] and row["pixel_y"] for row in rows))
+
+                report = json.loads((root / "report.json").read_text(encoding="utf-8"))
+                self.assertEqual(report["status"], "visible_geometry_candidate")
+                self.assertEqual(report["source_data_role"], "independent_validation_only")
+                self.assertTrue(report["visible_extraction"]["numeric_output_authorized"])
+                self.assertEqual(report["visible_extraction"]["algorithm_version"], "lattice-composite-original-pixel-v2")
+                self.assertEqual(report["coverage"]["membership_grid_cells"], counts["columns"] * counts["rows"])
+                self.assertEqual(report["coverage"]["active_membership_nodes"], counts["active"])
+                self.assertEqual(report["coverage"]["ambiguous_membership_nodes"], 0)
+                self.assertEqual(report["validation"]["source_mismatch_count"], 0)
+                self.assertEqual(report["validation"]["official_source"]["status"], "validated")
+
+                candidate = json.loads((root / "lattice-candidate-report.json").read_text(encoding="utf-8"))
+                self.assertEqual(candidate["coordinate_provenance"]["measurement_space"], "original_raster_pixels")
+                self.assertFalse(candidate["coordinate_provenance"]["resampling_applied"])
+                with (root / "source-validation.csv").open(newline="", encoding="utf-8") as handle:
+                    validation = list(csv.DictReader(handle))
+                self.assertEqual(len(validation), counts["columns"])
+                self.assertTrue(all(row["validation_status"] == "validated" for row in validation))
+                preflight = json.loads((root / "preflight-report.json").read_text(encoding="utf-8"))
+                self.assertEqual(preflight["route_selection"]["primary"]["route_id"], "raster_lattice_composite_candidate")
 
     def test_homepage_leads_with_image_extraction_only_chart_cases(self):
         samples = self.basics["samples"]
@@ -124,6 +162,8 @@ class GallerySiteTests(unittest.TestCase):
                 "nature-00142-fig4a",
                 "nature-02571-fig1d",
                 "nature-63786-fig1c",
+                "nature-19006-fig2b",
+                "nature-28348-fig7",
                 "nature-27341-fig1",
                 "nature-70099-fig5e",
                 "nature-37200-fig8e",
@@ -226,6 +266,8 @@ class GallerySiteTests(unittest.TestCase):
                 "nature-02571-fig1d",
                 "nature-56055-fig3c",
                 "nature-63786-fig1c",
+                "nature-19006-fig2b",
+                "nature-28348-fig7",
                 "nature-27341-fig1",
                 "scatter",
                 "nature-70099-fig5e",

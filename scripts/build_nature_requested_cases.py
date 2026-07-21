@@ -416,13 +416,14 @@ def draw_figure7(original: Image.Image, rows: list[dict]) -> Image.Image:
 
 
 def build_figure7() -> None:
-    source = TMP / "nature-28348" / "source-data.xlsx"
-    original_path = TMP / "nature-28348" / "fig7.png"
-    root, original = new_case("nature-28348-fig7", original_path, source)
-    rows = figure7_rows(source)
-    report = source_report("nature-28348-fig7", article_url="https://www.nature.com/articles/s41467-022-28348-y", figure="Fig. 7", source_path=source, visible_rows=len(rows), dimensions=original.size, notes="Workbook sheet Figure 7 maps five set totals and twelve visible intersections; displayed columns are ordered by source intersection size.")
-    report["coverage"]["intersections"] = sum(row["kind"] == "intersection" for row in rows)
-    finish_case(root, original, draw_figure7(original, rows), rows, report)
+    """Rebuild Fig. 7 through the canonical original-pixel UpSet audit."""
+
+    try:
+        from build_upset_gallery_cases import build_case_28348
+    except ImportError:  # pragma: no cover - package-style invocation
+        from .build_upset_gallery_cases import build_case_28348
+
+    build_case_28348()
 
 
 def figure1_rows(workbook: Path) -> list[dict]:

@@ -13,8 +13,8 @@
   },
   "visible_extraction": {
     "status": "printed_counts_and_original_pixel_geometry",
-    "algorithm_version": "lattice-composite-original-pixel-v1",
-    "deterministic_run_id": "031a797a9eeb8347",
+    "algorithm_version": "lattice-composite-original-pixel-v2",
+    "deterministic_run_id": "9e351b18adf48509",
     "count_labels": 30,
     "set_rows": 19,
     "membership_grid_cells": 570,

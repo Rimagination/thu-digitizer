@@ -1983,6 +1983,90 @@
       }
     },
     {
+      "id": "nature-19006-fig2b",
+      "title": "UpSet 复合图",
+      "subtitle": "Functional intersections across four FunC sets",
+      "status": "visible_geometry_candidate",
+      "statusLabel": "真实图 · 原像素候选",
+      "description": "从原图恢复 15 个交集柱、4×15 成员格阵和 32 个激活节点；独立 inset 仅用于显示由可见交集推导的集合总量。",
+      "metrics": [
+        {
+          "label": "visible intersections",
+          "value": "15"
+        },
+        {
+          "label": "active membership nodes",
+          "value": "32"
+        }
+      ],
+      "journal": "Nature Communications",
+      "articleTitle": "Integration of time-series meta-omics data reveals how microbial ecosystems respond to disturbance",
+      "articleUrl": "https://www.nature.com/articles/s41467-020-19006-2",
+      "figure": "Fig. 2b",
+      "figureUrl": "https://www.nature.com/articles/s41467-020-19006-2/figures/2",
+      "assets": {
+        "original": "assets/cases/nature-19006-fig2b/original.png",
+        "overlay": "assets/cases/nature-19006-fig2b/overlay.png",
+        "recreated": "assets/cases/nature-19006-fig2b/recreated.png",
+        "data": "assets/cases/nature-19006-fig2b/data-image-extracted.csv",
+        "report": "assets/cases/nature-19006-fig2b/report.json"
+      },
+      "styleSpec": {
+        "renderer": "paper-visible-upset",
+        "rasterEvidenceInteractive": true,
+        "fidelity": "visible_geometry_candidate",
+        "label": "Original-pixel lattice recreation",
+        "note": "交互层复用同尺寸复现底图；命中区域直接来自原图像素 CSV。",
+        "canvas": {
+          "width": 1200,
+          "height": 645
+        },
+        "fontFamily": "Arial, Helvetica, sans-serif"
+      }
+    },
+    {
+      "id": "nature-28348-fig7",
+      "title": "UpSet 复合图",
+      "subtitle": "Therapeutic-match intersections across samples",
+      "status": "visible_geometry_candidate",
+      "statusLabel": "真实图 · 原像素候选",
+      "description": "从原图恢复 12 个交集、5×12 成员格阵和 40 个多色激活节点；工作簿只作为独立验证。",
+      "metrics": [
+        {
+          "label": "visible intersections",
+          "value": "12"
+        },
+        {
+          "label": "active membership nodes",
+          "value": "40"
+        }
+      ],
+      "journal": "Nature Communications",
+      "articleTitle": "A platform for oncogenomic reporting and interpretation",
+      "articleUrl": "https://www.nature.com/articles/s41467-022-28348-y",
+      "figure": "Fig. 7",
+      "figureUrl": "https://www.nature.com/articles/s41467-022-28348-y/figures/7",
+      "assets": {
+        "original": "assets/cases/nature-28348-fig7/original.png",
+        "overlay": "assets/cases/nature-28348-fig7/overlay.png",
+        "recreated": "assets/cases/nature-28348-fig7/recreated.png",
+        "data": "assets/cases/nature-28348-fig7/data-image-extracted.csv",
+        "report": "assets/cases/nature-28348-fig7/report.json"
+      },
+      "styleSpec": {
+        "renderer": "paper-visible-upset",
+        "rasterEvidenceInteractive": true,
+        "fidelity": "visible_geometry_candidate",
+        "label": "Original-pixel lattice recreation",
+        "note": "交互层复用同尺寸复现底图；命中区域直接来自原图像素 CSV。",
+        "canvas": {
+          "width": 1000,
+          "height": 768
+        },
+        "fontFamily": "Arial, Helvetica, sans-serif"
+      }
+    },
+    {
       "id": "nature-27341-fig1",
       "title": "UpSet 复合图",
       "subtitle": "Mutation intersections across samples",

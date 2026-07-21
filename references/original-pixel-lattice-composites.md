@@ -22,13 +22,25 @@ python scripts/candidate_digitize_lattice_composite.py init-config `
 Fill only visibly verified configuration:
 
 - original-pixel or fractional ROIs for the column-bar and row-bar layers;
-- interior RGB colours and tolerances for column bars, row bars, and nodes;
+- one verified interior RGB colour (`color`) or a verified list (`colors`) and
+  tolerances for column bars, row bars, and nodes;
 - plausible rendered bar width/height ranges;
+- optional `max_vertical_gap_px` and `min_vertical_row_fraction` when a visibly
+  verified gridline splits otherwise continuous column bars;
 - node patch radius plus non-overlapping active/inactive support thresholds;
 - optional verified row/column labels and visibly printed column values;
 - optional row-value axis anchors for independent bar-length validation.
 
 Mark every configured colour and supplied semantic table `verified`. Do not supply an expected detected row count, column count, or active-node count. Semantic array lengths may validate detected geometry after detection; they must never change thresholds or create missing marks.
+
+Normally keep `column_bars.role: column_bar` and `row_bars.role: row_bar`. If
+the corresponding value bars are separate from the matrix or some printed
+values render below one pixel, a complete repeated glyph row or column may be
+used only as `role: membership_guides`. The detector must recover those guide
+centres from pixel components before consulting labels or values, record the
+guide role in the report, and treat value-bar geometry validation as not
+applicable for that axis. Do not choose a guide role to force an expected grid
+size.
 
 Run the registered implementation:
 
@@ -41,7 +53,8 @@ The evidence directory must be absent or empty. The script refuses to overwrite 
 
 ## Completeness contract
 
-Derive row and column centres independently from repeated bar geometry. Classify every Cartesian row×column cell as:
+Derive row and column centres independently from repeated bar or verified
+membership-guide geometry. Classify every Cartesian row-by-column cell as:
 
 - `active`: foreground support is at or above the verified active threshold;
 - `inactive`: support is at or below the verified inactive threshold;

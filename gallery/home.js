@@ -1655,11 +1655,18 @@ function renderRasterEvidenceInteractive(sample, table) {
   });
 
   table.rows.forEach((row, index) => {
-    const px = number(row.pixel_x);
-    const py = number(row.pixel_y);
+    const px = number(row.hit_x) ?? number(row.pixel_x);
+    const py = number(row.hit_y) ?? number(row.pixel_y);
     if (px === null || py === null) return;
+    const shape = row.shape || row.kind;
     const tooltip = exactTooltip([
       ["kind", row.kind || "visible mark"],
+      ["set", row.set],
+      ["intersection", row.intersection],
+      ["column", row.column_id],
+      ["members", row.members],
+      ["count", row.count],
+      ["present", row.present],
       ["series", row.series],
       ["category", row.category],
       ["x", row.x],
@@ -1670,9 +1677,9 @@ function renderRasterEvidenceInteractive(sample, table) {
       ["status", row.value_status || "visible geometry"],
     ]);
     const shared = { fill: "rgba(0,0,0,0.001)", stroke: "transparent", "stroke-width": 0, tabindex: index % 8 === 0 ? 0 : -1 };
-    if (row.kind === "rect" || row.kind === "cell") {
+    if (shape === "rect" || row.kind === "cell") {
       makeMark("rect", { ...shared, x: px, y: py, width: Math.max(8, number(row.width) || 8), height: Math.max(8, number(row.height) || 8) }, tooltip);
-    } else if (row.kind === "line") {
+    } else if (shape === "line") {
       makeMark("line", { ...shared, x1: px, y1: py, x2: number(row.x2) ?? px, y2: number(row.y2) ?? py, stroke: "rgba(0,0,0,0.001)", "stroke-width": Math.max(10, number(row.stroke_width) || 10) }, tooltip);
     } else {
       makeMark("circle", { ...shared, cx: px, cy: py, r: Math.max(8, number(row.radius) || 5) }, tooltip);

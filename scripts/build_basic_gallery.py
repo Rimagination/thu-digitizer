@@ -440,23 +440,17 @@ def build_bar(bar_dir: Path) -> dict:
 
 
 def build_horizontal_bar(bar_dir: Path) -> dict:
-    return build_bar_variant(
-        bar_dir,
-        variant_name="grouped_horizontal_clean",
-        case_id="bar-horizontal",
-        title="横向分组柱",
-        subtitle="横向数值轴与误差区间",
-    )
+    del bar_dir
+    from build_requested_nature_bar_gallery_cases import build_horizontal
+
+    return build_horizontal()
 
 
 def build_stacked_bar(bar_dir: Path) -> dict:
-    return build_bar_variant(
-        bar_dir,
-        variant_name="stacked_vertical_clean",
-        case_id="bar-stacked",
-        title="堆叠柱状图",
-        subtitle="逐段恢复可见高度",
-    )
+    del bar_dir
+    from build_requested_nature_bar_gallery_cases import build_stacked
+
+    return build_stacked()
 
 
 def build_percent_stacked_bar(bar_dir: Path) -> dict:
@@ -521,6 +515,12 @@ def build_percent_stacked_bar(bar_dir: Path) -> dict:
     }
 
 
+def build_pie_case() -> dict:
+    from build_requested_nature_pie_gallery_case import build_case
+
+    return build_case()
+
+
 def build_forest_plot() -> dict:
     return {
         "id": "forest",
@@ -551,14 +551,50 @@ def assets(case_id: str) -> dict:
     }
 
 
+def normalize_recreated_canvases(samples: list[dict]) -> None:
+    """Keep generated recreations on the same pixel canvas as their originals.
+
+    Several benchmark renderers use Matplotlib's tight bounding box, which can
+    change the exported dimensions even when the plotted content is correct.
+    The gallery overlay/compare UI requires an immutable one-to-one canvas.
+    """
+    for sample in samples:
+        sample_assets = sample.get("assets", {})
+        original_rel = sample_assets.get("original")
+        recreated_rel = sample_assets.get("recreated")
+        if not original_rel or not recreated_rel:
+            continue
+        original_path = GALLERY / original_rel
+        recreated_path = GALLERY / recreated_rel
+        if not original_path.is_file() or not recreated_path.is_file():
+            continue
+        with Image.open(original_path) as original, Image.open(recreated_path) as recreated:
+            if recreated.size == original.size:
+                continue
+            resized = recreated.convert("RGB").resize(original.size, Image.Resampling.LANCZOS)
+            resized.save(recreated_path)
+
+
 def build_manifest(samples: list[dict]) -> None:
-    manifest = {
-        "schemaVersion": 1,
-        "generated": date.today().isoformat(),
-        "title": "thu-digitizer Basic Extraction Gallery",
-        "columnLabels": ["原图", "提取覆盖", "数据复现"],
-        "samples": samples,
-        "paperCases": [
+    target = GALLERY / "data" / "basics.json"
+    existing_manifest = {}
+    if target.is_file():
+        existing_manifest = json.loads(target.read_text(encoding="utf-8"))
+
+    generated_by_id = {sample["id"]: sample for sample in samples}
+    merged_samples = []
+    seen = set()
+    for existing in existing_manifest.get("samples", []):
+        case_id = existing["id"]
+        generated = generated_by_id.get(case_id)
+        # Case-specific builders carry richer provenance and pixel geometry.
+        # Keep those fields authoritative while still accepting a newly added
+        # basic sample on a clean checkout.
+        merged_samples.append({**generated, **existing} if generated else existing)
+        seen.add(case_id)
+    merged_samples.extend(sample for sample in samples if sample["id"] not in seen)
+
+    default_paper_cases = [
             {
                 "id": "nature-borneo-edge",
                 "title": "散点 + 模型曲线 + 重叠直方图",
@@ -593,10 +629,20 @@ def build_manifest(samples: list[dict]) -> None:
                     "report": "assets/cases/nature-ribotie-multipanel/report.json",
                 },
             },
-        ],
-        "claimNote": "稳定状态仅指当前仓库中已通过本地基准的专用提取器。柱状图、剂量—反应曲线、论文配对箱线图与校准热力图路线仍为候选；WebPlotDigitizer 尚未进行同输入、同校准与同人工干预条件的比较。",
+        ]
+    manifest = {
+        **existing_manifest,
+        "schemaVersion": 1,
+        "generated": date.today().isoformat(),
+        "title": "thu-digitizer Basic Extraction Gallery",
+        "columnLabels": ["原图", "提取覆盖", "数据复现"],
+        "samples": merged_samples,
+        "paperCases": existing_manifest.get("paperCases", default_paper_cases),
+        "claimNote": existing_manifest.get(
+            "claimNote",
+            "稳定状态仅指当前仓库中已通过本地基准的专用提取器。柱状图、剂量—反应曲线、论文配对箱线图与校准热力图路线仍为候选；WebPlotDigitizer 尚未进行同输入、同校准与同人工干预条件的比较。",
+        ),
     }
-    target = GALLERY / "data" / "basics.json"
     target.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -687,12 +733,14 @@ def main() -> None:
         build_horizontal_bar(bar_dir),
         build_stacked_bar(bar_dir),
         build_percent_stacked_bar(bar_dir),
+        build_pie_case(),
         build_histogram(histogram_dir),
         build_heatmap(),
         build_boxplot(boxplot_dir),
         build_horizontal_boxplot(boxplot_dir),
         build_forest_plot(),
     ]
+    normalize_recreated_canvases(samples)
     build_manifest(samples)
     print(f"BASIC_GALLERY={GALLERY / 'data' / 'basics.json'}")
 

@@ -14,6 +14,13 @@ GALLERY = ROOT / "gallery"
 
 
 class GallerySiteTests(unittest.TestCase):
+    def test_requested_nature_case_json_does_not_expose_local_absolute_paths(self):
+        for case_id in ("nature-70284-fig8a", "nature-36825-fig1b", "nature-40822-fig1f"):
+            case_root = GALLERY / "assets" / "cases" / case_id
+            for path in case_root.glob("*.json"):
+                with self.subTest(case=case_id, file=path.name):
+                    self.assertNotRegex(path.read_text(encoding="utf-8"), r"(?<![A-Za-z])[A-Za-z]:[\\\\/]")
+
     @classmethod
     def setUpClass(cls):
         cls.manifest = json.loads((GALLERY / "data" / "cases.json").read_text(encoding="utf-8"))
@@ -185,6 +192,7 @@ class GallerySiteTests(unittest.TestCase):
                 "bar-horizontal",
                 "bar-stacked",
                 "bar-percent-stacked",
+                "pie",
                 "histogram",
                 "heatmap",
                 "boxplot",
@@ -206,7 +214,9 @@ class GallerySiteTests(unittest.TestCase):
             ],
         )
         self.assertEqual(sum(item["status"] == "validated_local_stable" for item in samples), 3)
-        self.assertEqual(sum(item["status"] == "candidate" for item in samples), 7)
+        self.assertEqual(sum(item["status"] == "candidate" for item in samples), 5)
+        self.assertEqual(sum(item["status"] == "partial_visible" for item in samples), 2)
+        self.assertEqual(sum(item["status"] == "low_confidence" for item in samples), 1)
         self.assertEqual(next(item for item in samples if item["id"] == "forest")["status"], "visible_geometry_extracted")
         self.assertFalse(any(item["status"] == "source_mapped" for item in samples))
 
@@ -221,6 +231,80 @@ class GallerySiteTests(unittest.TestCase):
         self.assertIn('fetch("data/basics.json")', script)
         for label in ["原图", "提取覆盖", "复现"]:
             self.assertIn(label, script)
+
+    def test_requested_nature_bar_cases_replace_the_synthetic_examples(self):
+        expected = {
+            "bar-horizontal": {
+                "figureUrl": "https://www.nature.com/articles/s41467-026-70284-8/figures/8",
+                "rows": 16,
+                "extracted": 13,
+                "authorized": 13,
+                "missing": 3,
+                "canvas": (2001, 360),
+                "report_status": "partial_visible",
+            },
+            "bar-stacked": {
+                "figureUrl": "https://www.nature.com/articles/s41467-023-36825-1/figures/1",
+                "rows": 33,
+                "extracted": 29,
+                "authorized": 0,
+                "missing": 4,
+                "canvas": (709, 600),
+                "report_status": "low_confidence",
+            },
+        }
+        for case_id, wanted in expected.items():
+            with self.subTest(case=case_id):
+                sample = next(item for item in self.basics["samples"] if item["id"] == case_id)
+                self.assertEqual(sample["figureUrl"], wanted["figureUrl"])
+                self.assertTrue(sample["styleSpec"]["rasterEvidenceInteractive"])
+                self.assertEqual(
+                    (sample["styleSpec"]["canvas"]["width"], sample["styleSpec"]["canvas"]["height"]),
+                    wanted["canvas"],
+                )
+                root = (GALLERY / sample["assets"]["report"]).parent
+                with (GALLERY / sample["assets"]["data"]).open(newline="", encoding="utf-8") as handle:
+                    rows = list(csv.DictReader(handle))
+                self.assertEqual(len(rows), wanted["rows"])
+                self.assertEqual(sum(row["numeric_use_allowed"] == "true" for row in rows), wanted["authorized"])
+                self.assertEqual(sum(row["value_status"] != "not_extracted" for row in rows), wanted["extracted"])
+                self.assertEqual(sum(row["value_status"] == "not_extracted" for row in rows), wanted["missing"])
+                report = json.loads((root / "report.json").read_text(encoding="utf-8"))
+                self.assertEqual(report["status"], wanted["report_status"])
+                self.assertFalse(report["expected_detection_count_passed"])
+                self.assertEqual(report["source_data_role"], "independent_validation_only")
+                for name in ["preflight-report.json", "figure-spec.json", "source-validation.json", "SOURCES.md"]:
+                    self.assertTrue((root / name).is_file(), f"{case_id}:{name}")
+
+    def test_requested_nature_donut_case_preserves_visible_labels_without_forcing_100(self):
+        sample = next(item for item in self.basics["samples"] if item["id"] == "pie")
+        self.assertEqual(
+            sample["figureUrl"],
+            "https://www.nature.com/articles/s41467-023-40822-9/figures/1",
+        )
+        self.assertEqual(sample["status"], "partial_visible")
+        self.assertTrue(sample["styleSpec"]["rasterEvidenceInteractive"])
+        self.assertEqual(sample["styleSpec"]["canvas"], {"width": 1025, "height": 215})
+        root = (GALLERY / sample["assets"]["report"]).parent
+        with (root / "data.csv").open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual(len(rows), 18)
+        self.assertEqual(Counter(row["category"] for row in rows), Counter({"Normal": 4, "AK": 5, "Primary": 4, "MET": 5}))
+        self.assertTrue(all(row["value_status"] == "visible_printed_label" for row in rows))
+        self.assertTrue(all(row["numeric_use_allowed"] == "true" for row in rows))
+        sums = {
+            group: round(sum(float(row["value"]) for row in rows if row["category"] == group), 1)
+            for group in {row["category"] for row in rows}
+        }
+        self.assertEqual(sums, {"Normal": 97.5, "AK": 90.6, "Primary": 70.3, "MET": 73.6})
+        report = json.loads((root / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["status"], "partial_visible")
+        self.assertEqual(report["visible_label_extraction"]["recovered_label_count"], 18)
+        self.assertFalse(report["normalization_applied_to_primary_values"])
+        self.assertEqual(report["shared_pie_route"], "unsupported_coordinate_route")
+        self.assertEqual(report["source_data_role"], "independent_validation_only")
+        for name in ["preflight-report.json", "figure-spec.json", "sector-geometry.csv", "candidate-report.json", "SOURCES.md"]:
+            self.assertTrue((root / name).is_file(), name)
 
     def test_homepage_detail_has_scrollable_table_download_and_interactive_values(self):
         html = (GALLERY / "index.html").read_text(encoding="utf-8")
@@ -309,6 +393,9 @@ class GallerySiteTests(unittest.TestCase):
                 "nature-31408-fig2d",
                 "nature-06199-fig1",
                 "nature-60895-fig4c",
+                "bar-horizontal",
+                "bar-stacked",
+                "pie",
             },
         )
         renderers = {sample["styleSpec"]["renderer"] for sample in style_samples}
@@ -377,7 +464,8 @@ class GallerySiteTests(unittest.TestCase):
                 for key in ["original", "overlay", "recreated"]:
                     with Image.open(GALLERY / sample["assets"][key]) as image:
                         self.assertGreater(image.width, 350)
-                        self.assertGreater(image.height, 250)
+                        minimum_height = 200 if sample["id"] == "pie" else 250
+                        self.assertGreater(image.height, minimum_height)
                 with (GALLERY / sample["assets"]["data"]).open(newline="", encoding="utf-8") as handle:
                     self.assertGreater(len(list(csv.DictReader(handle))), 0)
                 report = json.loads((GALLERY / sample["assets"]["report"]).read_text(encoding="utf-8"))

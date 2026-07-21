@@ -66,11 +66,6 @@
           "value": "可见像素"
         }
       ],
-      "articleUrl": "https://www.nature.com/articles/s41467-019-09789-4",
-      "journal": "Nature Communications",
-      "articleTitle": "Bayesian nonparametric models characterize instantaneous strategies in a competitive dynamic game",
-      "figure": "Fig. 4a",
-      "figureUrl": "https://www.nature.com/articles/s41467-019-09789-4/figures/4",
       "assets": {
         "original": "assets/cases/nature-09789-fig4a/original.png",
         "overlay": "assets/cases/nature-09789-fig4a/overlay.png",
@@ -78,6 +73,11 @@
         "data": "assets/cases/nature-09789-fig4a/data.csv",
         "report": "assets/cases/nature-09789-fig4a/report.json"
       },
+      "articleUrl": "https://www.nature.com/articles/s41467-019-09789-4",
+      "journal": "Nature Communications",
+      "articleTitle": "Bayesian nonparametric models characterize instantaneous strategies in a competitive dynamic game",
+      "figure": "Fig. 4a",
+      "figureUrl": "https://www.nature.com/articles/s41467-019-09789-4/figures/4",
       "styleSpec": {
         "renderer": "paper-native-geometry",
         "fidelity": "visible_geometry_candidate",
@@ -1155,10 +1155,6 @@
         }
       ],
       "articleUrl": "https://www.nature.com/articles/s41467-026-71361-8",
-      "journal": "Nature Communications",
-      "articleTitle": "Molecular mechanisms of native ligand selectivity in catecholamine G protein-coupled receptors",
-      "figure": "Fig. 4d",
-      "figureUrl": "https://www.nature.com/articles/s41467-026-71361-8/figures/4",
       "assets": {
         "original": "assets/cases/nature-kahlous-dose-response/original.png",
         "overlay": "assets/cases/nature-kahlous-dose-response/overlay.png",
@@ -1166,6 +1162,15 @@
         "data": "assets/cases/nature-kahlous-dose-response/data-image-extracted.csv",
         "report": "assets/cases/nature-kahlous-dose-response/report.json"
       },
+      "evidence": {
+        "visibleMarkers": 21,
+        "visibleErrorBars": 14,
+        "tracedCurves": 3
+      },
+      "journal": "Nature Communications",
+      "articleTitle": "Molecular mechanisms of native ligand selectivity in catecholamine G protein-coupled receptors",
+      "figure": "Fig. 4d",
+      "figureUrl": "https://www.nature.com/articles/s41467-026-71361-8/figures/4",
       "interactiveLayers": {
         "curves": "assets/cases/nature-kahlous-dose-response/curves.csv"
       },
@@ -1227,11 +1232,6 @@
             "marker": "circle"
           }
         }
-      },
-      "evidence": {
-        "visibleMarkers": 21,
-        "visibleErrorBars": 14,
-        "tracedCurves": 3
       }
     },
     {
@@ -1252,10 +1252,6 @@
         }
       ],
       "articleUrl": "https://www.nature.com/articles/s41467-026-68864-9",
-      "journal": "Nature Communications",
-      "articleTitle": "Integrative epigenomic landscape of Alzheimer’s Disease brains reveals oligodendrocyte molecular perturbations associated with tau",
-      "figure": "Fig. 2b",
-      "figureUrl": "https://www.nature.com/articles/s41467-026-68864-9/figures/2",
       "assets": {
         "original": "assets/cases/nature-oatman-grouped-bar/original.png",
         "overlay": "assets/cases/nature-oatman-grouped-bar/overlay.png",
@@ -1263,6 +1259,10 @@
         "data": "assets/cases/nature-oatman-grouped-bar/data.csv",
         "report": "assets/cases/nature-oatman-grouped-bar/report.json"
       },
+      "journal": "Nature Communications",
+      "articleTitle": "Integrative epigenomic landscape of Alzheimer’s Disease brains reveals oligodendrocyte molecular perturbations associated with tau",
+      "figure": "Fig. 2b",
+      "figureUrl": "https://www.nature.com/articles/s41467-026-68864-9/figures/2",
       "styleSpec": {
         "renderer": "paper-grouped-bar",
         "fidelity": "evidence_backed_style_reconstruction",
@@ -1306,52 +1306,84 @@
     },
     {
       "id": "bar-horizontal",
-      "title": "横向分组柱",
-      "subtitle": "横向数值轴与误差区间",
-      "status": "candidate",
-      "statusLabel": "候选 · 仅合成基准",
-      "description": "候选引擎已在确定性基准中恢复 8 个矩形与可见区间；尚未完成真实矢量、真实栅格和同条件 WPD 对比。",
+      "title": "横向发散柱状图",
+      "subtitle": "双面板均值与 Bootstrap 区间",
+      "status": "partial_visible",
+      "statusLabel": "部分可见提取 · 13/16",
+      "description": "从 Nature Communications Fig. 8a 的原始像素恢复两组发散横柱及区间；3 个被黑色区间线切断的浅色柱保留为未提取。",
       "metrics": [
         {
-          "label": "柱覆盖",
-          "value": "8 / 8"
+          "label": "授权柱",
+          "value": "13 / 16"
         },
         {
-          "label": "数值 MAE",
-          "value": "0.009"
+          "label": "区间覆盖",
+          "value": "13 / 13"
         }
       ],
+      "journal": "Nature Communications",
+      "figure": "Fig. 8a",
+      "articleTitle": "Climate response to Nature Future scenarios in a regional Earth System Model",
+      "articleUrl": "https://www.nature.com/articles/s41467-026-70284-8",
+      "figureUrl": "https://www.nature.com/articles/s41467-026-70284-8/figures/8",
+      "styleSpec": {
+        "renderer": "paper-native-geometry",
+        "fidelity": "visible_geometry_candidate",
+        "label": "论文原生画布 · 部分可见提取",
+        "note": "复现只绘制 13 个授权柱及其可见 Bootstrap 区间；橙色叉号对应 3 个未授权槽位。",
+        "canvas": {
+          "width": 2001,
+          "height": 360
+        },
+        "rasterEvidenceInteractive": true
+      },
       "assets": {
-        "original": "assets/basics/bar-horizontal/original.png",
-        "overlay": "assets/basics/bar-horizontal/overlay.png",
-        "recreated": "assets/basics/bar-horizontal/recreated.png",
-        "data": "assets/basics/bar-horizontal/data.csv",
-        "report": "assets/basics/bar-horizontal/report.json"
+        "original": "assets/cases/nature-70284-fig8a/original.png",
+        "overlay": "assets/cases/nature-70284-fig8a/overlay.png",
+        "recreated": "assets/cases/nature-70284-fig8a/recreated.png",
+        "data": "assets/cases/nature-70284-fig8a/data.csv",
+        "report": "assets/cases/nature-70284-fig8a/report.json"
       }
     },
     {
       "id": "bar-stacked",
-      "title": "堆叠柱状图",
-      "subtitle": "逐段恢复可见高度",
-      "status": "candidate",
-      "statusLabel": "候选 · 仅合成基准",
-      "description": "候选引擎已在确定性基准中恢复 8 个矩形与可见区间；尚未完成真实矢量、真实栅格和同条件 WPD 对比。",
+      "title": "百分比堆叠柱状图",
+      "subtitle": "三中心古菌属组成",
+      "status": "low_confidence",
+      "statusLabel": "低置信候选 · 29/33",
+      "description": "从 Nature Communications Fig. 1b 恢复 29 个可见堆叠段；4 个未检出槽位保留为空，整例维持低置信候选而不宣称数值已授权。",
       "metrics": [
         {
-          "label": "柱覆盖",
-          "value": "12 / 12"
+          "label": "可见候选段",
+          "value": "29 / 33"
         },
         {
-          "label": "数值 MAE",
-          "value": "0.241"
+          "label": "缺失保持",
+          "value": "4"
         }
       ],
+      "journal": "Nature Communications",
+      "figure": "Fig. 1b",
+      "articleTitle": "Clinical NEC prevention practices drive different microbiome profiles and functional responses in the preterm intestine",
+      "articleUrl": "https://www.nature.com/articles/s41467-023-36825-1",
+      "figureUrl": "https://www.nature.com/articles/s41467-023-36825-1/figures/1",
+      "styleSpec": {
+        "renderer": "paper-native-geometry",
+        "fidelity": "visible_geometry_candidate",
+        "label": "论文原生画布 · 低置信候选",
+        "note": "透明命中层展示 29 个可见候选段；4 个未检出槽位不会被补零或由源数据回填。",
+        "canvas": {
+          "width": 709,
+          "height": 600
+        },
+        "rasterEvidenceInteractive": true
+      },
       "assets": {
-        "original": "assets/basics/bar-stacked/original.png",
-        "overlay": "assets/basics/bar-stacked/overlay.png",
-        "recreated": "assets/basics/bar-stacked/recreated.png",
-        "data": "assets/basics/bar-stacked/data.csv",
-        "report": "assets/basics/bar-stacked/report.json"
+        "original": "assets/cases/nature-36825-fig1b/original.png",
+        "overlay": "assets/cases/nature-36825-fig1b/overlay.png",
+        "recreated": "assets/cases/nature-36825-fig1b/recreated.png",
+        "data": "assets/cases/nature-36825-fig1b/data.csv",
+        "report": "assets/cases/nature-36825-fig1b/report.json"
       }
     },
     {
@@ -1377,6 +1409,47 @@
         "recreated": "assets/basics/bar-percent-stacked/recreated.png",
         "data": "assets/basics/bar-percent-stacked/data.csv",
         "report": "assets/basics/bar-percent-stacked/report.json"
+      }
+    },
+    {
+      "id": "pie",
+      "title": "环形饼图 / Donut",
+      "subtitle": "四组可见百分比标签",
+      "status": "partial_visible",
+      "statusLabel": "部分可见提取 · 18 标签",
+      "description": "从 Nature Communications Fig. 1f 提取四个 donut 上明确印出的 18 个百分比；原标签和不强制补到 100，扇区角度仅作案例级验证。",
+      "metrics": [
+        {
+          "label": "可见标签",
+          "value": "18 / 18"
+        },
+        {
+          "label": "几何验证 MAE",
+          "value": "0.596 pp"
+        }
+      ],
+      "journal": "Nature Communications",
+      "figure": "Fig. 1f",
+      "articleTitle": "Driver gene combinations dictate cutaneous squamous cell carcinoma disease continuum progression",
+      "articleUrl": "https://www.nature.com/articles/s41467-023-40822-9",
+      "figureUrl": "https://www.nature.com/articles/s41467-023-40822-9/figures/1",
+      "styleSpec": {
+        "renderer": "paper-native-geometry",
+        "fidelity": "visible_geometry_candidate",
+        "label": "论文原生画布 · 可见标签提取",
+        "note": "交互命中层对应 18 个印刷标签；显示值保持原样，环形角度按组内可见值重建但不替代原值。",
+        "canvas": {
+          "width": 1025,
+          "height": 215
+        },
+        "rasterEvidenceInteractive": true
+      },
+      "assets": {
+        "original": "assets/cases/nature-40822-fig1f/original.png",
+        "overlay": "assets/cases/nature-40822-fig1f/overlay.png",
+        "recreated": "assets/cases/nature-40822-fig1f/recreated.png",
+        "data": "assets/cases/nature-40822-fig1f/data.csv",
+        "report": "assets/cases/nature-40822-fig1f/report.json"
       }
     },
     {
@@ -1422,10 +1495,6 @@
         }
       ],
       "articleUrl": "https://www.nature.com/articles/s41591-026-04303-y",
-      "journal": "Nature Medicine",
-      "articleTitle": "A deep joint-learning proteomics model for diagnosis of six conditions associated with dementia",
-      "figure": "Fig. 4c",
-      "figureUrl": "https://www.nature.com/articles/s41591-026-04303-y/figures/4",
       "assets": {
         "original": "assets/cases/nature-protaide-heatmap/original.png",
         "overlay": "assets/cases/nature-protaide-heatmap/overlay.png",
@@ -1433,6 +1502,10 @@
         "data": "assets/cases/nature-protaide-heatmap/data.csv",
         "report": "assets/cases/nature-protaide-heatmap/report.json"
       },
+      "journal": "Nature Medicine",
+      "articleTitle": "A deep joint-learning proteomics model for diagnosis of six conditions associated with dementia",
+      "figure": "Fig. 4c",
+      "figureUrl": "https://www.nature.com/articles/s41591-026-04303-y/figures/4",
       "styleSpec": {
         "renderer": "paper-heatmap",
         "fidelity": "evidence_backed_style_reconstruction",
@@ -1482,10 +1555,6 @@
         }
       ],
       "articleUrl": "https://www.nature.com/articles/s41591-026-04303-y",
-      "journal": "Nature Medicine",
-      "articleTitle": "A deep joint-learning proteomics model for diagnosis of six conditions associated with dementia",
-      "figure": "Fig. 4b",
-      "figureUrl": "https://www.nature.com/articles/s41591-026-04303-y/figures/4",
       "assets": {
         "original": "assets/cases/nature-protaide-boxplot/original.png",
         "overlay": "assets/cases/nature-protaide-boxplot/overlay.png",
@@ -1493,6 +1562,10 @@
         "data": "assets/cases/nature-protaide-boxplot/data.csv",
         "report": "assets/cases/nature-protaide-boxplot/report.json"
       },
+      "journal": "Nature Medicine",
+      "articleTitle": "A deep joint-learning proteomics model for diagnosis of six conditions associated with dementia",
+      "figure": "Fig. 4b",
+      "figureUrl": "https://www.nature.com/articles/s41591-026-04303-y/figures/4",
       "styleSpec": {
         "renderer": "paper-boxplot",
         "fidelity": "evidence_backed_style_reconstruction",

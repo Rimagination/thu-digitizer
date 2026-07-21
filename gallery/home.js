@@ -18,7 +18,7 @@ const dataTable = document.querySelector("#data-table");
 const dataChart = document.querySelector("#data-chart");
 const interactiveChart = document.querySelector("#interactive-chart");
 const chartTooltip = document.querySelector("#chart-tooltip");
-const ASSET_REVISION = "20260721-visual-audit2";
+const ASSET_REVISION = "20260721-requested-nature-cases";
 const interactiveReadout = document.querySelector("#interactive-readout");
 const interactiveNote = document.querySelector("#interactive-note");
 const interactiveTitle = document.querySelector("#interactive-title");
@@ -49,6 +49,7 @@ const familyById = {
   "bar-horizontal": "bar",
   "bar-stacked": "bar",
   "bar-percent-stacked": "bar",
+  pie: "other",
   forest: "bar",
   histogram: "distribution",
   boxplot: "distribution",
@@ -95,6 +96,7 @@ const typeNameById = {
   "bar-horizontal": "水平柱状图",
   "bar-stacked": "堆叠柱状图",
   "bar-percent-stacked": "堆叠柱状图",
+  pie: "环形饼图",
   histogram: "直方图",
   heatmap: "热力图",
   boxplot: "箱线图",
@@ -159,7 +161,7 @@ function escapeHtml(value) {
 }
 
 function statusTone(status) {
-  if (status === "candidate" || status === "visible_geometry_candidate") return "geometry";
+  if (["candidate", "visible_geometry_candidate", "partial_visible", "low_confidence"].includes(status)) return "geometry";
   if (status === "visible_geometry_extracted") return "geometry";
   return "stable";
 }
@@ -170,6 +172,8 @@ function publicStatusLabel(status) {
     candidate: "可见几何提取",
     visible_geometry_candidate: "可见几何提取",
     visible_geometry_extracted: "可见几何提取",
+    partial_visible: "部分可见提取",
+    low_confidence: "低置信候选",
   };
   return labels[status] || "提取结果";
 }
@@ -319,7 +323,7 @@ async function openCase(sample, updateHash = true) {
   detailLinks.innerHTML = [
     detailLink("完整报告 ↗", sample.assets.report),
     sample.articleUrl ? detailLink("论文原文 ↗", sample.articleUrl) : "",
-    sample.figureUrl ? detailLink("图 1 ↗", sample.figureUrl) : "",
+    sample.figureUrl ? detailLink(`${sample.figure || "图"} ↗`, sample.figureUrl) : "",
     sample.validationDataUrl ? detailLink("验证数据 ↗", sample.validationDataUrl) : "",
   ].join("");
   csvDownload.href = sample.assets.data;
